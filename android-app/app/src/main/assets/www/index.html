@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+  <title>RealChat</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body data-theme="crayon">
+  <div class="stripe"></div>
+
+  <header>
+    <button class="hbtn" id="menuBtn" aria-label="Menu">&#9776;</button>
+    <div class="brand">
+      <img src="icon.jpg" id="headerIcon" alt="RC"/>
+      <div>
+        <b>RealChat</b>
+        <small id="modelSubtitle">Offline - Tap Menu</small>
+      </div>
+    </div>
+    <button class="hbtn" id="newBtn">+ New</button>
+  </header>
+
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer">
+    <div class="d-hdr">
+      <div class="d-brand">
+        <img src="icon.jpg" alt="RC"/>
+        <div><b>RealChat</b><small>by Daniel Shadow</small></div>
+      </div>
+      <button class="hbtn" id="drawerClose">X</button>
+    </div>
+    <button class="new-chat-btn" id="drawerNewBtn">+ New Chat</button>
+    <div class="d-sec">Recent Chats</div>
+    <div class="recent-list" id="recentList"></div>
+    <div class="d-foot">
+      <button class="settings-btn" id="openSettingsBtn">&#9881; Settings &amp; Models</button>
+    </div>
+  </aside>
+
+  <main id="chatBox"></main>
+
+  <div class="tr-bar" id="trBar" style="display:none">
+    <span>Translate:</span>
+    <select id="trSrc">
+      <option>English</option><option>Amharic</option><option>Afaan Oromo</option>
+      <option>Tigrigna</option><option>Somali</option><option>Arabic</option>
+      <option>French</option><option>Spanish</option>
+    </select>
+    <b>-&gt;</b>
+    <select id="trDst">
+      <option>Amharic</option><option>Afaan Oromo</option><option>Tigrigna</option>
+      <option>Somali</option><option>English</option><option>Arabic</option>
+      <option>French</option><option>Swahili</option><option>Spanish</option>
+    </select>
+    <button class="mini" id="trCloseBtn">Done</button>
+  </div>
+
+  <footer class="composer-wrap">
+    <div class="plus-menu" id="plusMenu">
+      <button class="pm-item" id="camBtn"><span>&#128247; Camera Scan (OCR)</span><small>Text only</small></button>
+      <button class="pm-item" id="galBtn"><span>&#128444; Gallery Photo (OCR)</span><small>Text only</small></button>
+      <button class="pm-item" id="trToggleBtn"><span>&#127760; Translate Mode</span><small id="trToggleState">OFF</small></button>
+    </div>
+    <div class="pill">
+      <button class="plus-btn" id="plusBtn">+</button>
+      <textarea id="msgInput" rows="1" placeholder="Ask RealChat..."></textarea>
+      <select id="levelSelect" class="level-pill" title="Thinking Level">
+        <option value="1">Fast 1</option>
+        <option value="2">Bal 2</option>
+        <option value="3">Pro 3</option>
+      </select>
+      <button class="send-btn" id="sendBtn">Send</button>
+    </div>
+  </footer>
+
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <div class="m-hdr">
+        <b>Settings &amp; Model Manager</b>
+        <button class="hbtn" id="closeSettingsBtn">Close</button>
+      </div>
+      <div class="m-body">
+        <div class="card">
+          <b>Theme</b>
+          <div class="theme-row">
+            <button class="mini" data-th="crayon">Crayon</button>
+            <button class="mini" data-th="light">Light</button>
+            <button class="mini" data-th="dark">ChatGPT Dark</button>
+          </div>
+        </div>
+        <div class="card">
+          <b>Device Status</b>
+          <div id="sysInfo" class="muted">Loading...</div>
+          <button class="mini" id="importGgufBtn" style="margin-top:8px">Load Local .gguf File</button>
+        </div>
+        <div id="modelsContainer"></div>
+        <div class="card">
+          <b>Optional Online Fallback (Gemini)</b>
+          <div class="muted">Leave off for 100% offline local AI.</div>
+          <input id="geminiKeyInp" type="password" placeholder="Gemini API key (AIza...)" style="margin-top:6px"/>
+          <input id="geminiModelInp" type="text" value="gemini-2.5-flash" style="margin-top:6px"/>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="mini" id="saveGemBtn">Save Key</button>
+            <button class="mini" id="onlineToggleBtn">Use Online: OFF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

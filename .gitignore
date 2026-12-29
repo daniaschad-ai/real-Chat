@@ -1,0 +1,7 @@
+third_party/
+android-app/app/.cxx/
+android-app/app/build/
+android-app/build/
+android-app/.gradle/
+android-app/local.properties
+*.apk
