@@ -42,20 +42,17 @@ static void emit_bytes(JNIEnv * env, jobject cb, jmethodID mid, const char * ptr
 }
 
 extern "C" {
-
 JNIEXPORT jboolean JNICALL Java_com_danielshadow_realchat_LlamaBridge_loadModel(
         JNIEnv * env, jclass, jstring jpath, jint nCtx, jint threads) {
     std::lock_guard<std::mutex> lk(g_mtx);
     if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     if (!g_backend_init) { llama_backend_init(); g_backend_init = true; }
-
     const char * path = env->GetStringUTFChars(jpath, nullptr);
     llama_model_params mp = llama_model_default_params();
     g_model = llama_model_load_from_file(path, mp);
     env->ReleaseStringUTFChars(jpath, path);
     if (!g_model) return JNI_FALSE;
-
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = nCtx > 256 ? nCtx : 2048;
     cp.n_batch = 256;
@@ -64,13 +61,8 @@ JNIEXPORT jboolean JNICALL Java_com_danielshadow_realchat_LlamaBridge_loadModel(
     int t = threads > 0 ? threads : (cores > 4 ? 4 : (cores < 2 ? 2 : cores));
     cp.n_threads = t;
     cp.n_threads_batch = t;
-
     g_ctx = llama_init_from_model(g_model, cp);
-    if (!g_ctx) {
-        llama_model_free(g_model);
-        g_model = nullptr;
-        return JNI_FALSE;
-    }
+    if (!g_ctx) { llama_model_free(g_model); g_model = nullptr; return JNI_FALSE; }
     return JNI_TRUE;
 }
 
@@ -81,13 +73,8 @@ JNIEXPORT void JNICALL Java_com_danielshadow_realchat_LlamaBridge_freeModel(JNIE
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
 }
 
-JNIEXPORT void JNICALL Java_com_danielshadow_realchat_LlamaBridge_cancel(JNIEnv *, jclass) {
-    g_cancel.store(true);
-}
-
-JNIEXPORT jboolean JNICALL Java_com_danielshadow_realchat_LlamaBridge_isLoaded(JNIEnv *, jclass) {
-    return (g_model && g_ctx) ? JNI_TRUE : JNI_FALSE;
-}
+JNIEXPORT void JNICALL Java_com_danielshadow_realchat_LlamaBridge_cancel(JNIEnv *, jclass) { g_cancel.store(true); }
+JNIEXPORT jboolean JNICALL Java_com_danielshadow_realchat_LlamaBridge_isLoaded(JNIEnv *, jclass) { return (g_model && g_ctx) ? JNI_TRUE : JNI_FALSE; }
 
 JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
         JNIEnv * env, jclass, jstring jprompt, jint maxTokens, jfloat temp, jobject cb) {
@@ -95,19 +82,17 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
     if (!g_model || !g_ctx) return -1;
     g_cancel.store(false);
     llama_memory_clear(llama_get_memory(g_ctx), true);
-
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
+    const llama_token eos_id = llama_vocab_eos(vocab);
     const char * pstr = env->GetStringUTFChars(jprompt, nullptr);
     int plen = static_cast<int>(std::strlen(pstr));
     int need = -llama_tokenize(vocab, pstr, plen, nullptr, 0, false, true);
     if (need <= 0) { env->ReleaseStringUTFChars(jprompt, pstr); return -2; }
-
     std::vector<llama_token> toks(static_cast<size_t>(need));
     int got = llama_tokenize(vocab, pstr, plen, toks.data(), need, false, true);
     env->ReleaseStringUTFChars(jprompt, pstr);
     if (got <= 0) return -2;
     toks.resize(static_cast<size_t>(got));
-
     int maxP = static_cast<int>(llama_n_ctx(g_ctx)) - maxTokens - 32;
     if (maxP < 64) maxP = 64;
     if (static_cast<int>(toks.size()) > maxP) {
@@ -116,7 +101,6 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
         kept.insert(kept.end(), toks.end() - (maxP - 32), toks.end());
         toks.swap(kept);
     }
-
     for (int i = 0; i < static_cast<int>(toks.size()); i += 256) {
         if (g_cancel.load()) return 1;
         int cnt = static_cast<int>(toks.size()) - i;
@@ -124,22 +108,19 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
         llama_batch b = llama_batch_get_one(toks.data() + i, cnt);
         if (llama_decode(g_ctx, b) != 0) return -3;
     }
-
     jclass cbCls = env->GetObjectClass(cb);
     jmethodID onTok = env->GetMethodID(cbCls, "onToken", "([B)V");
     llama_sampler * smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler_chain_add(smpl, llama_sampler_init_top_k(40));
-    llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.90f, 1));
+    llama_sampler_chain_add(smpl, llama_sampler_init_top_k(20));
+    llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.85f, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp));
     llama_sampler_chain_add(smpl, llama_sampler_init_dist(static_cast<uint32_t>(time(nullptr))));
-
     std::string pending;
     for (int step = 0; step < maxTokens; step++) {
         if (g_cancel.load()) break;
         llama_token tok = llama_sampler_sample(smpl, g_ctx, -1);
-        if (llama_vocab_is_eog(vocab, tok)) break;
+        if (llama_vocab_is_eog(vocab, tok) || (eos_id >= 0 && tok == eos_id)) break;
         llama_sampler_accept(smpl, tok);
-
         char buf[256];
         int n = llama_token_to_piece(vocab, tok, buf, sizeof(buf), 0, false);
         if (n < 0) {
@@ -149,20 +130,13 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
         } else if (n > 0) {
             pending.append(buf, static_cast<size_t>(n));
         }
-
         size_t ok = utf8_safe_len(pending);
-        if (ok > 0) {
-            emit_bytes(env, cb, onTok, pending.data(), ok);
-            pending.erase(0, ok);
-        }
-
+        if (ok > 0) { emit_bytes(env, cb, onTok, pending.data(), ok); pending.erase(0, ok); }
         llama_batch nb = llama_batch_get_one(&tok, 1);
         if (llama_decode(g_ctx, nb) != 0) break;
     }
-
     if (!pending.empty()) emit_bytes(env, cb, onTok, pending.data(), pending.size());
     llama_sampler_free(smpl);
     return g_cancel.load() ? 1 : 0;
 }
-
 }

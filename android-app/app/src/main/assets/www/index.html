@@ -3,112 +3,88 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-  <title>RealChat</title>
+  <title>RealChat - Hakim 2.5</title>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body data-theme="crayon">
   <div class="stripe"></div>
-
   <header>
     <button class="hbtn" id="menuBtn" aria-label="Menu">&#9776;</button>
     <div class="brand">
       <img src="icon.jpg" id="headerIcon" alt="RC"/>
-      <div>
-        <b>RealChat</b>
-        <small id="modelSubtitle">Offline - Tap Menu</small>
-      </div>
+      <div><b>RealChat</b><small id="modelSubtitle">Hakim 2.5 - Tap Menu</small></div>
     </div>
     <button class="hbtn" id="newBtn">+ New</button>
   </header>
-
   <div class="drawer-bg" id="drawerBg"></div>
   <aside class="drawer" id="drawer">
     <div class="d-hdr">
-      <div class="d-brand">
-        <img src="icon.jpg" alt="RC"/>
-        <div><b>RealChat</b><small>by Daniel Shadow</small></div>
-      </div>
+      <div class="d-brand"><img src="icon.jpg" alt="RC"/><div><b>RealChat</b><small>Hakim 2.5 by Daniel Shadow</small></div></div>
       <button class="hbtn" id="drawerClose">X</button>
     </div>
     <button class="new-chat-btn" id="drawerNewBtn">+ New Chat</button>
+    <button class="side-tool-btn tr" id="drawerTranslateBtn">&#127760; Translate <small id="trBadge">Hy-MT3</small></button>
+    <button class="side-tool-btn mem" id="drawerMemoryBtn"><span>&#129504; Memory</span><small id="memBadge">OFF</small></button>
     <div class="d-sec">Recent Chats</div>
     <div class="recent-list" id="recentList"></div>
-    <div class="d-foot">
-      <button class="settings-btn" id="openSettingsBtn">&#9881; Settings &amp; Models</button>
-    </div>
+    <div class="d-foot"><button class="settings-btn" id="openSettingsBtn">&#9881; Settings &amp; Models</button></div>
   </aside>
-
   <main id="chatBox"></main>
-
   <div class="tr-bar" id="trBar" style="display:none">
-    <span>Translate:</span>
-    <select id="trSrc">
-      <option>English</option><option>Amharic</option><option>Afaan Oromo</option>
-      <option>Tigrigna</option><option>Somali</option><option>Arabic</option>
-      <option>French</option><option>Spanish</option>
-    </select>
+    <span>Hy-MT3:</span>
+    <select id="trSrc"><option>English</option><option>Amharic (Best)</option><option>Somali</option><option>Swahili</option><option>Arabic</option><option>French</option><option>Spanish</option><option>German</option><option>Turkish</option><option>Hindi</option><option>Chinese</option></select>
     <b>-&gt;</b>
-    <select id="trDst">
-      <option>Amharic</option><option>Afaan Oromo</option><option>Tigrigna</option>
-      <option>Somali</option><option>English</option><option>Arabic</option>
-      <option>French</option><option>Swahili</option><option>Spanish</option>
-    </select>
+    <select id="trDst"><option>Amharic (Best)</option><option>English</option><option>Somali</option><option>Swahili</option><option>Arabic</option><option>French</option><option>Spanish</option><option>German</option><option>Turkish</option><option>Hindi</option><option>Chinese</option></select>
     <button class="mini" id="trCloseBtn">Done</button>
   </div>
-
   <footer class="composer-wrap">
     <div class="plus-menu" id="plusMenu">
       <button class="pm-item" id="camBtn"><span>&#128247; Camera Scan (OCR)</span><small>Text only</small></button>
       <button class="pm-item" id="galBtn"><span>&#128444; Gallery Photo (OCR)</span><small>Text only</small></button>
-      <button class="pm-item" id="trToggleBtn"><span>&#127760; Translate Mode</span><small id="trToggleState">OFF</small></button>
+      <button class="pm-item" id="trToggleBtn"><span>&#127760; Translate Mode (Chat)</span><small id="trToggleState">OFF</small></button>
     </div>
     <div class="pill">
       <button class="plus-btn" id="plusBtn">+</button>
-      <textarea id="msgInput" rows="1" placeholder="Ask RealChat..."></textarea>
-      <select id="levelSelect" class="level-pill" title="Thinking Level">
-        <option value="1">Fast 1</option>
-        <option value="2">Bal 2</option>
-        <option value="3">Pro 3</option>
-      </select>
+      <textarea id="msgInput" rows="1" placeholder="Ask Hakim 2.5..."></textarea>
+      <select id="levelSelect" class="level-pill" title="Thinking Level"><option value="1">Fast 1</option><option value="2">Bal 2</option><option value="3">Pro 3</option></select>
       <button class="send-btn" id="sendBtn">Send</button>
     </div>
   </footer>
-
-  <div class="modal-bg" id="settingsModal">
-    <div class="modal">
-      <div class="m-hdr">
-        <b>Settings &amp; Model Manager</b>
-        <button class="hbtn" id="closeSettingsBtn">Close</button>
+  <div class="modal-bg" id="trModal"><div class="modal">
+    <div class="m-hdr"><b>&#127760; Hy-MT3 Translator</b><button class="hbtn" id="closeTrModalBtn">Close</button></div>
+    <div class="m-body">
+      <div class="muted" id="trEngineNote">Checking Hy-MT3 Translator...</div>
+      <div class="tr-langs">
+        <select id="trModSrc"><option>English</option><option>Amharic (Best)</option><option>Somali</option><option>Swahili</option><option>Arabic</option><option>French</option><option>Spanish</option><option>German</option><option>Turkish</option><option>Hindi</option><option>Chinese</option><option>Afaan Oromo (Beta)</option><option>Tigrigna (Beta)</option></select>
+        <button class="mini" id="trSwapBtn">&#8644;</button>
+        <select id="trModDst"><option>Amharic (Best)</option><option>English</option><option>Somali</option><option>Swahili</option><option>Arabic</option><option>French</option><option>Spanish</option><option>German</option><option>Turkish</option><option>Hindi</option><option>Chinese</option><option>Afaan Oromo (Beta)</option><option>Tigrigna (Beta)</option></select>
       </div>
-      <div class="m-body">
-        <div class="card">
-          <b>Theme</b>
-          <div class="theme-row">
-            <button class="mini" data-th="crayon">Crayon</button>
-            <button class="mini" data-th="light">Light</button>
-            <button class="mini" data-th="dark">ChatGPT Dark</button>
-          </div>
-        </div>
-        <div class="card">
-          <b>Device Status</b>
-          <div id="sysInfo" class="muted">Loading...</div>
-          <button class="mini" id="importGgufBtn" style="margin-top:8px">Load Local .gguf File</button>
-        </div>
-        <div id="modelsContainer"></div>
-        <div class="card">
-          <b>Optional Online Fallback (Gemini)</b>
-          <div class="muted">Leave off for 100% offline local AI.</div>
-          <input id="geminiKeyInp" type="password" placeholder="Gemini API key (AIza...)" style="margin-top:6px"/>
-          <input id="geminiModelInp" type="text" value="gemini-2.5-flash" style="margin-top:6px"/>
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="mini" id="saveGemBtn">Save Key</button>
-            <button class="mini" id="onlineToggleBtn">Use Online: OFF</button>
-          </div>
-        </div>
-      </div>
+      <textarea id="trModIn" rows="4" class="box-ta" placeholder="Type or paste text to translate..."></textarea>
+      <div class="row-gap"><button class="mini" id="trPasteBtn">Paste</button><button class="mini" id="trClearBtn">Clear</button><button class="mini primary" id="trGoBtn" style="margin-left:auto">Translate Now</button></div>
+      <div class="tr-out-label">Translation Output</div>
+      <div id="trModOut" class="tr-out-box"></div>
+      <div class="row-gap"><button class="mini green" id="trCopyBtn">Copy Output</button><button class="mini" id="trToChatBtn">Send to Chat</button></div>
     </div>
-  </div>
-
+  </div></div>
+  <div class="modal-bg" id="memModal"><div class="modal">
+    <div class="m-hdr"><b>&#129504; Hakim Memory</b><button class="hbtn" id="closeMemModalBtn">Close</button></div>
+    <div class="m-body">
+      <div class="muted">Tell Hakim who you are and how it should think. Saved on device and used in every reply.</div>
+      <div class="card"><b>About You</b><textarea id="memAboutInp" rows="4" class="box-ta" style="margin-top:6px" placeholder="e.g. My name is Daniel Shadow..."></textarea></div>
+      <div class="card"><b>How Hakim Should Think &amp; Respond</b><textarea id="memStyleInp" rows="4" class="box-ta" style="margin-top:6px" placeholder="e.g. Think like a sharp business partner..."></textarea></div>
+      <div class="row-gap"><button class="mini red" id="memClearBtn">Clear Memory</button><button class="mini green" id="memSaveBtn" style="margin-left:auto">Save Memory</button></div>
+    </div>
+  </div></div>
+  <div class="modal-bg" id="settingsModal"><div class="modal">
+    <div class="m-hdr"><b>Settings &amp; Model Manager</b><button class="hbtn" id="closeSettingsBtn">Close</button></div>
+    <div class="m-body">
+      <div class="card"><b>Theme</b><div class="theme-row"><button class="mini" data-th="crayon">Crayon</button><button class="mini" data-th="light">Light</button><button class="mini" data-th="dark">ChatGPT Dark</button></div></div>
+      <div class="card"><b>Memory &amp; Instructions</b><div class="muted" id="settingsMemPreview">No memory saved yet.</div><button class="mini primary" id="openMemFromSetBtn" style="margin-top:8px">Edit Hakim Memory</button></div>
+      <div class="card"><b>Device &amp; Storage</b><div id="sysInfo" class="muted">Loading...</div><div class="muted" style="margin-top:5px">Models stay saved across APK updates (do not uninstall old app first).</div><div class="row-gap" style="margin-top:8px"><button class="mini" id="importGgufBtn">Load Local .gguf File</button><button class="mini red" id="cleanOldNllbBtn" style="display:none">Free Old NLLB (631 MB)</button></div></div>
+      <div id="modelsContainer"></div>
+      <div class="card"><b>Optional Online Fallback (Gemini)</b><div class="muted">Leave off for 100% offline Hakim 2.5 + Hy-MT3.</div><input id="geminiKeyInp" type="password" placeholder="Gemini API key (AIza...)" style="margin-top:6px"/><input id="geminiModelInp" type="text" value="gemini-2.5-flash" style="margin-top:6px"/><div style="display:flex;gap:8px;margin-top:8px"><button class="mini" id="saveGemBtn">Save Key</button><button class="mini" id="onlineToggleBtn">Use Online: OFF</button></div></div>
+    </div>
+  </div></div>
   <div class="toast" id="toast"></div>
   <script src="app.js"></script>
 </body>
