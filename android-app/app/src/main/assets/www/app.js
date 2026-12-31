@@ -25,13 +25,10 @@ function saveMemLocal() { try { localStorage.setItem(STORE_MEM, JSON.stringify(m
 function updateMemUi() {
   const has = !!(mem.about.trim() || mem.style.trim());
   $("memBadge").textContent = has ? "ON" : "OFF";
-  $("memAboutInp").value = mem.about || "";
-  $("memStyleInp").value = mem.style || "";
+  $("memAboutInp").value = mem.about || ""; $("memStyleInp").value = mem.style || "";
   $("settingsMemPreview").textContent = has ? "Active memory saved on device." : "No memory saved yet.";
 }
-function esc(s) {
-  return String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
+function esc(s) { return String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"); }
 function doCopy(text, label) {
   if (!text) return;
   if (window.Native && Native.copyText) Native.copyText(text);
@@ -56,17 +53,13 @@ function md(raw) {
   const lines = esc(raw).split("\n"); let out = [], inC = false, cb = [];
   for (const ln of lines) {
     const t = ln.trim();
-    if (t.startsWith("```")) {
-      if (inC) { out.push("<pre><code>" + cb.join("\n") + "</code></pre>"); cb = []; inC = false; } else inC = true;
-      continue;
-    }
+    if (t.startsWith("```")) { if (inC) { out.push("<pre><code>" + cb.join("\n") + "</code></pre>"); cb = []; inC = false; } else inC = true; continue; }
     if (inC) { cb.push(ln); continue; }
     if (!t) { out.push('<div style="height:6px"></div>'); continue; }
     if (/^#{1,4}\s+/.test(t)) { const h = t.replace(/^#{1,4}\s+/, ""); out.push('<div class="sec-h ' + secClass(h) + '">' + inlineMd(h) + "</div>"); continue; }
     if (t.startsWith("&gt; ")) { out.push('<div class="md-quote">' + inlineMd(t.slice(5)) + "</div>"); continue; }
     if (t.startsWith("- ") || t.startsWith("* ")) { out.push('<div class="md-li"><span class="md-dot">&#9679;</span><div>' + inlineMd(t.slice(2)) + "</div></div>"); continue; }
-    const nm = t.match(/^(\d+)\.\s+(.+)$/);
-    if (nm) { out.push('<div class="md-li"><span class="md-num">' + nm[1] + '.</span><div>' + inlineMd(nm[2]) + "</div></div>"); continue; }
+    const nm = t.match(/^(\d+)\.\s+(.+)$/); if (nm) { out.push('<div class="md-li"><span class="md-num">' + nm[1] + '.</span><div>' + inlineMd(nm[2]) + "</div></div>"); continue; }
     out.push('<p class="md-p">' + inlineMd(ln) + "</p>");
   }
   if (inC) out.push("<pre><code>" + cb.join("\n") + "</code></pre>");
@@ -76,6 +69,7 @@ let toastT = null;
 function toast(m) { const el = $("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2700); }
 function b64Json(b) { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return JSON.parse(new TextDecoder("utf-8").decode(u)); }
 function getCur() { let c = chats.find(x => x.id === curId); if (!c) { c = { id: "c" + Date.now(), title: "New Chat", ts: Date.now(), msgs: [] }; chats.unshift(c); curId = c.id; } return c; }
+function activeLabel() { return appInfo.activeKey === "hakim3" ? "Hakim 3" : appInfo.activeKey === "hymt3" ? "Hy-MT3" : "Hakim 2.5"; }
 function renderRecent() {
   const el = $("recentList"); el.innerHTML = "";
   if (!chats.length) { el.innerHTML = '<div class="muted" style="padding:8px">No chats yet.</div>'; return; }
@@ -94,12 +88,12 @@ function renderChat() {
   if (!c || !c.msgs.length) {
     const w = document.createElement("div"); w.className = "welcome"; w.id = "welcomeBox";
     w.innerHTML = '<img src="icon.jpg" class="w-icon" alt="RC"/><h1>Hey Daniel, I\'m Hakim.</h1>'
-      + '<p>Offline Hakim 2.5 (1.5B) chat, Hy-MT3 (768 MB) translator, personal memory &amp; RapidOCR scan.</p>'
+      + '<p>Hakim 3 (Qwen3-1.7B Q4_K_M) with native thinking, Hy-MT3 (768 MB) translator, memory &amp; RapidOCR scan.</p>'
       + '<div class="chips">'
+      + '<button class="chip" data-act="models"><b>Download Hakim 3 (1.11 GB)</b><small>Upgraded Q4_K_M brain + native thinking</small></button>'
       + '<button class="chip" data-act="tr"><b>Hy-MT3 Translator</b><small>Offline Amharic, Somali, Arabic &amp; more</small></button>'
       + '<button class="chip" data-act="cam"><b>Camera Scan</b><small>Analyze text only (OCR)</small></button>'
-      + '<button class="chip" data-act="mem"><b>Set Hakim Memory</b><small>Tell Hakim about yourself</small></button>'
-      + '<button class="chip" data-act="models"><b>Models &amp; Settings</b><small>Hakim 2.5, Hy-MT3 &amp; RapidOCR</small></button></div>';
+      + '<button class="chip" data-act="mem"><b>Set Hakim Memory</b><small>Tell Hakim about yourself</small></button></div>';
     box.appendChild(w);
     box.querySelectorAll(".chip").forEach(b => b.onclick = () => {
       const a = b.getAttribute("data-act");
@@ -114,7 +108,7 @@ function appendMsgEl(m, live) {
   const d = document.createElement("div"); d.className = "msg " + m.role;
   if (m.role === "user") d.textContent = m.text;
   else {
-    const h = document.createElement("div"); h.className = "ai-head"; h.innerHTML = '<img src="icon.jpg" alt="RC"/><span>Hakim 2.5</span><span class="meta-txt" data-phase></span>'; d.appendChild(h);
+    const h = document.createElement("div"); h.className = "ai-head"; h.innerHTML = '<img src="icon.jpg" alt="RC"/><span>' + esc(trMode && live ? "Hy-MT3" : activeLabel()) + '</span><span class="meta-txt" data-phase></span>'; d.appendChild(h);
     const tb = document.createElement("details"); tb.className = "thought-box"; tb.style.display = m.thought ? "block" : "none"; tb.innerHTML = '<summary>Thinking Steps</summary><div class="thought-body">' + esc(m.thought || "") + "</div>"; d.appendChild(tb);
     const body = document.createElement("div"); body.className = "ai-body"; body.innerHTML = md(m.text) + (live ? '<span class="cursor"></span>' : ""); d.appendChild(body);
     const acts = document.createElement("div"); acts.className = "msg-actions"; if (!live) fillActs(acts, m.text, m.meta); d.appendChild(acts);
@@ -145,7 +139,7 @@ function sendMsg(ov) {
 function stripLang(s) { const i = String(s || "").indexOf(" ("); return i > 0 ? s.slice(0, i) : s; }
 async function callGeminiOnline(lvl, q, isTr, sL, dL) {
   try {
-    let sys = "Your name is Hakim (Hakim 2.5), created by Daniel Shadow.\nStructure with:\n### Title\n### Main Explanation (bullets '- ' and **bold:** terms)\n### Conclusion\n";
+    let sys = "Your name is Hakim (Hakim 3), created by Daniel Shadow.\nStructure with:\n### Title\n### Main Explanation (bullets '- ' and **bold:** terms)\n### Conclusion\n";
     if (mem.about.trim()) sys += "\nUSER PROFILE:\n" + mem.about.trim() + "\n";
     if (mem.style.trim()) sys += "\nHOW TO THINK:\n" + mem.style.trim() + "\n";
     const prompt = (isTr || trMode) ? ("Translate from " + stripLang(sL) + " to " + stripLang(dL) + ". Output ONLY translation:\n" + q) : (sys + "\nLevel: " + lvl + "/3\nQ: " + q);
@@ -182,10 +176,10 @@ function renderModels() {
   const info = appInfo, sub = $("modelSubtitle");
   if (cfg.online && cfg.gemKey) sub.textContent = "Hakim Online (Gemini)";
   else if (info.loaded) { const m = (info.models || []).find(x => x.active); sub.textContent = (m ? m.title.split(" - ")[0] : "Hakim Custom") + " - Ready"; }
-  else sub.textContent = "Hakim 2.5 - Tap Menu -> Settings";
+  else sub.textContent = "Hakim 3 - Tap Menu -> Settings";
   $("trBadge").textContent = info.hasHyMt3 ? "READY" : "GET";
   $("cleanOldNllbBtn").style.display = info.hasOldNllb ? "inline-block" : "none";
-  $("trEngineNote").textContent = (cfg.online && cfg.gemKey) ? "Using Online Gemini." : info.hasHyMt3 ? "Hy-MT3 1.8B Translator READY (auto-swaps RAM with Hakim 2.5)." : "Download Hy-MT3 Translator (768 MB) in Menu -> Settings first.";
+  $("trEngineNote").textContent = (cfg.online && cfg.gemKey) ? "Using Online Gemini." : info.hasHyMt3 ? "Hy-MT3 1.8B Translator READY (auto-swaps RAM with Hakim)." : "Download Hy-MT3 Translator (768 MB) in Menu -> Settings first.";
   $("sysInfo").textContent = "Free Disk: " + (info.freeDiskMb || 0) + " MB | RAM: " + (info.availRamMb || 0) + "/" + (info.totalRamMb || 0) + " MB | OCR: " + (info.hasRapidOcr ? "RapidOCR" : "MLKit");
   const mc = $("modelsContainer"); mc.innerHTML = "";
   (info.models || []).forEach(m => {
@@ -217,8 +211,11 @@ window.__nativeEvent = function (type, b64) {
     const bw = $("bw_" + d.key), bf = $("bf_" + d.key), bt = $("bt_" + d.key);
     if (bw) bw.style.display = "block"; if (bf) bf.style.width = d.pct + "%";
     if (bt) bt.textContent = d.pct + "% - " + d.dlMb.toFixed(1) + "/" + d.totMb.toFixed(1) + " MB (" + Math.round(d.kbps) + " KB/s)";
-  } else if (type === "dl_done") { toast("Downloaded! " + d.key); if (d.key.startsWith("qwen") && !appInfo.loaded) Native.loadModel(d.key); }
-  else if (type === "dl_err") toast(d.err || "Download stopped");
+  } else if (type === "dl_done") {
+    toast("Downloaded! " + d.key);
+    if (d.key === "hakim3") Native.loadModel("hakim3");
+    else if (d.key === "qwen15b" && !appInfo.loaded) Native.loadModel("qwen15b");
+  } else if (type === "dl_err") toast(d.err || "Download stopped");
   else if (type === "toast") toast(d.msg);
   else if (type === "ai_phase" && d.reqId === activeReq) { activePhase = d.phase; paintLive(); }
   else if (type === "ai_thought" && d.reqId === activeReq) { activeThought += d.text; paintLive(); }

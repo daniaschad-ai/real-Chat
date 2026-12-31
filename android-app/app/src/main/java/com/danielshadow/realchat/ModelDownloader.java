@@ -31,41 +31,38 @@ public class ModelDownloader {
         void onError(String key, String err);
     }
 
-    private final File baseDir;
-    private final File extBaseDir;
+    private final File baseDir, extBaseDir;
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private final Map<String, AtomicBoolean> cancels = new ConcurrentHashMap<>();
     public final List<ModelSpec> catalog = new ArrayList<>();
 
     public ModelDownloader(File internalDir, File externalDir) {
-        baseDir = internalDir;
-        extBaseDir = externalDir;
-        baseDir.mkdirs();
-        if (extBaseDir != null) extBaseDir.mkdirs();
+        baseDir = internalDir; extBaseDir = externalDir;
+        baseDir.mkdirs(); if (extBaseDir != null) extBaseDir.mkdirs();
 
         catalog.add(new ModelSpec(
-            "qwen15b", "Hakim 2.5 (1.5B) - Chat & Reasoning",
-            "Primary offline chat, structured colored answers & 3 thinking levels (1.5B Q4_K_M)",
-            "1.12 GB",
+            "hakim3", "Hakim 3 (1.7B Q4_K_M) - Recommended",
+            "Primary offline chat & native thinking AI (Qwen3-1.7B Q4_K_M, 100+ languages, Apache-2.0). Best structure & math.",
+            "1.11 GB",
             new FileSpec[]{new FileSpec(
-                "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
-                "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117000000L, 50000000L)}
+                "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
+                "Qwen3-1.7B-Q4_K_M.gguf", 1110000000L, 200000000L)}
         ));
         catalog.add(new ModelSpec(
             "hymt3", "Hy-MT3 Translator (1.8B IQ3_S)",
-            "Dedicated 102-language offline translator (Amharic, Somali, Swahili, Arabic, English & more). Auto-loads in Translate. Apache-2.0.",
+            "Dedicated 102-language offline translator (Amharic, Somali, Swahili, Arabic, English & more). Auto-swaps in Translate. Apache-2.0.",
             "768 MB",
             new FileSpec[]{new FileSpec(
                 "https://huggingface.co/bloo-i/Hy-MT3-1.8B-3bit-GGUF/resolve/main/Hy-MT3-1.8B-IQ3_S-embIQ4XS.gguf",
                 "Hy-MT3-1.8B-IQ3_S-embIQ4XS.gguf", 804787648L, 200000000L)}
         ));
         catalog.add(new ModelSpec(
-            "qwen05b", "Hakim 2.5 (0.5B) - Fast Backup",
-            "Lightweight fast offline chat backup (0.5B Q4_K_M)",
-            "~469 MB",
+            "qwen15b", "Hakim 2.5 (1.5B Q4_K_M) - Legacy",
+            "Previous chat model kept compatible so existing downloads keep working.",
+            "1.12 GB",
             new FileSpec[]{new FileSpec(
-                "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf",
-                "qwen2.5-0.5b-instruct-q4_k_m.gguf", 491400000L, 50000000L)}
+                "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+                "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1117000000L, 50000000L)}
         ));
         catalog.add(new ModelSpec(
             "rapidocr", "RapidOCR ONNX Pack (PP-OCRv4)",
@@ -88,8 +85,7 @@ public class ModelDownloader {
         return true;
     }
     public File modelDir(String key) {
-        ModelSpec s = find(key);
-        File intD = new File(baseDir, key);
+        ModelSpec s = find(key); File intD = new File(baseDir, key);
         if (dirReady(s, intD)) return intD;
         if (extBaseDir != null) { File extD = new File(extBaseDir, key); if (dirReady(s, extD)) return extD; }
         return intD;
@@ -104,16 +100,15 @@ public class ModelDownloader {
 
     private void wipeDir(File d) {
         if (d == null || !d.exists()) return;
-        File[] fs = d.listFiles(); if (fs != null) for (File f : fs) f.delete();
-        d.delete();
+        File[] fs = d.listFiles(); if (fs != null) for (File f : fs) f.delete(); d.delete();
     }
     public void delete(String key) { cancel(key); wipeDir(new File(baseDir, key)); if (extBaseDir != null) wipeDir(new File(extBaseDir, key)); }
 
     public String backupToDownloads(Context ctx, String key) throws Exception {
         File src = ggufFile(key);
         if (src == null || !src.exists()) throw new FileNotFoundException("Model file not found.");
-        String outName = key.equals("qwen15b") ? "hakim2.5-1.5b-q4_k_m.gguf"
-                       : key.equals("qwen05b") ? "hakim2.5-0.5b-q4_k_m.gguf"
+        String outName = key.equals("hakim3") ? "hakim3-1.7b-q4_k_m.gguf"
+                       : key.equals("qwen15b") ? "hakim2.5-1.5b-q4_k_m.gguf"
                        : key.equals("hymt3") ? "hy-mt3-1.8b-iq3_s.gguf" : src.getName();
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues cv = new ContentValues();
@@ -144,7 +139,7 @@ public class ModelDownloader {
         for (int hop = 0; hop < 8; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
             c.setInstanceFollowRedirects(false); c.setConnectTimeout(25000); c.setReadTimeout(60000);
-            c.setRequestProperty("User-Agent", "RealChatAndroid/1.2");
+            c.setRequestProperty("User-Agent", "RealChatAndroid/1.3");
             if (start > 0) c.setRequestProperty("Range", "bytes=" + start + "-");
             int code = c.getResponseCode();
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {

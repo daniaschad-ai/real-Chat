@@ -112,7 +112,7 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
     jmethodID onTok = env->GetMethodID(cbCls, "onToken", "([B)V");
     llama_sampler * smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
     llama_sampler_chain_add(smpl, llama_sampler_init_top_k(20));
-    llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.85f, 1));
+    llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.90f, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp));
     llama_sampler_chain_add(smpl, llama_sampler_init_dist(static_cast<uint32_t>(time(nullptr))));
     std::string pending;
