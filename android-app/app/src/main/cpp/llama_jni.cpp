@@ -1,7 +1,9 @@
 #include <jni.h>
 #include <android/log.h>
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <mutex>
@@ -16,16 +18,35 @@ static llama_context * g_ctx = nullptr;
 static std::atomic<bool> g_cancel(false);
 static bool g_backend_init = false;
 
+static int detect_perf_cores(int online) {
+    std::vector<long> freqs;
+    long maxf = 0;
+    for (int i = 0; i < online && i < 16; i++) {
+        char path[128];
+        std::snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", i);
+        FILE * f = std::fopen(path, "r");
+        if (!f) continue;
+        long khz = 0;
+        if (std::fscanf(f, "%ld", &khz) == 1 && khz > 0) {
+            freqs.push_back(khz);
+            if (khz > maxf) maxf = khz;
+        }
+        std::fclose(f);
+    }
+    if (maxf <= 0 || freqs.empty()) return std::max(2, std::min(4, online));
+    int big = 0;
+    for (long khz : freqs) {
+        if (khz >= (maxf * 70) / 100) big++;
+    }
+    return std::max(2, std::min(4, big));
+}
+
 static size_t utf8_safe_len(const std::string & s) {
     size_t i = 0, n = s.size();
     while (i < n) {
         unsigned char c = static_cast<unsigned char>(s[i]);
-        size_t need = 1;
-        if (c < 0x80) need = 1;
-        else if ((c & 0xE0) == 0xC0) need = 2;
-        else if ((c & 0xF0) == 0xE0) need = 3;
-        else if ((c & 0xF8) == 0xF0) need = 4;
-        else { i++; continue; }
+        size_t need = (c < 0x80) ? 1 : ((c & 0xE0) == 0xC0) ? 2 : ((c & 0xF0) == 0xE0) ? 3 : ((c & 0xF8) == 0xF0) ? 4 : 0;
+        if (need == 0) { i++; continue; }
         if (i + need > n) break;
         i += need;
     }
@@ -53,14 +74,19 @@ JNIEXPORT jboolean JNICALL Java_com_danielshadow_realchat_LlamaBridge_loadModel(
     g_model = llama_model_load_from_file(path, mp);
     env->ReleaseStringUTFChars(jpath, path);
     if (!g_model) return JNI_FALSE;
+
+    int online = std::max(1, static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN)));
+    int perf = (threads > 0) ? threads : detect_perf_cores(online);
+    int batch_t = std::min(4, std::max(perf, online / 2));
+
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = nCtx > 256 ? nCtx : 2048;
-    cp.n_batch = 256;
-    cp.n_ubatch = 256;
-    int cores = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));
-    int t = threads > 0 ? threads : (cores > 4 ? 4 : (cores < 2 ? 2 : cores));
-    cp.n_threads = t;
-    cp.n_threads_batch = t;
+    cp.n_batch = 512;
+    cp.n_ubatch = 512;
+    cp.n_threads = perf;
+    cp.n_threads_batch = batch_t;
+    __android_log_print(ANDROID_LOG_INFO, "RealChat", "Loaded model: %d decode threads, %d batch threads (%d cores)", perf, batch_t, online);
+
     g_ctx = llama_init_from_model(g_model, cp);
     if (!g_ctx) { llama_model_free(g_model); g_model = nullptr; return JNI_FALSE; }
     return JNI_TRUE;
@@ -93,6 +119,7 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
     env->ReleaseStringUTFChars(jprompt, pstr);
     if (got <= 0) return -2;
     toks.resize(static_cast<size_t>(got));
+
     int maxP = static_cast<int>(llama_n_ctx(g_ctx)) - maxTokens - 32;
     if (maxP < 64) maxP = 64;
     if (static_cast<int>(toks.size()) > maxP) {
@@ -101,13 +128,13 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
         kept.insert(kept.end(), toks.end() - (maxP - 32), toks.end());
         toks.swap(kept);
     }
-    for (int i = 0; i < static_cast<int>(toks.size()); i += 256) {
+    for (int i = 0; i < static_cast<int>(toks.size()); i += 512) {
         if (g_cancel.load()) return 1;
-        int cnt = static_cast<int>(toks.size()) - i;
-        if (cnt > 256) cnt = 256;
+        int cnt = std::min(512, static_cast<int>(toks.size()) - i);
         llama_batch b = llama_batch_get_one(toks.data() + i, cnt);
         if (llama_decode(g_ctx, b) != 0) return -3;
     }
+
     jclass cbCls = env->GetObjectClass(cb);
     jmethodID onTok = env->GetMethodID(cbCls, "onToken", "([B)V");
     llama_sampler * smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
@@ -115,6 +142,7 @@ JNIEXPORT jint JNICALL Java_com_danielshadow_realchat_LlamaBridge_generate(
     llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.90f, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp));
     llama_sampler_chain_add(smpl, llama_sampler_init_dist(static_cast<uint32_t>(time(nullptr))));
+
     std::string pending;
     for (int step = 0; step < maxTokens; step++) {
         if (g_cancel.load()) break;
